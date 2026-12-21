@@ -49,6 +49,16 @@ class ExtrairFramesTest {
         for (Path frame : frames) {
             assertThat(ImageIO.read(frame.toFile()).getWidth()).isEqualTo(320);
         }
+        var resultado = new GerarZipDoVideo(caso,
+                new br.com.fiap.soat15.processingworker.adapter.out.CompactadorZip()).executar(video, pasta);
+        try (var zip = new java.util.zip.ZipFile(resultado.arquivo().toFile())) {
+            assertThat(zip.size()).isEqualTo(10);
+            for (Path frame : frames) {
+                try (var entrada = zip.getInputStream(zip.getEntry(frame.getFileName().toString()))) {
+                    assertThat(entrada.readAllBytes()).isEqualTo(Files.readAllBytes(frame));
+                }
+            }
+        }
         Files.writeString(video, "não é vídeo");
         assertThatThrownBy(() -> caso.executar(video, pasta)).hasMessageContaining("FFmpeg");
         assertThat(frames).allMatch(Files::exists);

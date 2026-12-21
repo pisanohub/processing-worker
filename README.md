@@ -1,7 +1,22 @@
 # processing-worker
 
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
-localmente. Ainda não consome mensagens nem gera ZIP.
+localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
+
+## Gerar ZIP localmente
+
+Com Java 21 e FFmpeg no PATH, abra o PowerShell na raiz do projeto:
+
+```powershell
+.\mvnw.cmd verify "-DtestarFfmpeg=true"
+java -jar target/processing-worker-0.0.1-SNAPSHOT.jar --spring.main.web-application-type=none "--demo.video=C:\Videos\meu video.mp4" "--demo.destino=C:\teste" --demo.zip=true
+```
+
+No IntelliJ, use os mesmos argumentos a partir de `--spring.main`.
+Cada execução cria um novo `frames-<identificador>.zip` no destino.
+GerarZipDoVideo usa CompactadorZip para copiar as imagens em ordem,
+sem incluir caminhos locais. Ao terminar ou falhar, o worker limpa os
+temporários dessa execução. Sem `--demo.zip=true`, mantém os JPEGs soltos.
 
 ## Extrair imagens no PowerShell
 
