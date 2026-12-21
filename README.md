@@ -1,7 +1,25 @@
 # processing-worker
 
-Worker de processamento de vídeos do FIAP X (Fase 5). Nesta etapa, o serviço
-inicia e responde à verificação de saúde. Ainda não consome mensagens nem gera ZIP.
+Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
+localmente. Ainda não consome mensagens nem gera ZIP.
+
+## Extrair imagens no PowerShell
+
+Com o JDK 21 ativo e ffmpeg no PATH, execute na raiz do projeto:
+
+```powershell
+.\mvnw.cmd verify "-DtestarFfmpeg=true"
+java -jar target/processing-worker-0.0.1-SNAPSHOT.jar --spring.main.web-application-type=none "--demo.video=C:\Videos\meu video.mp4"
+```
+
+Substitua o caminho por um MP4 local de confiança. A demonstração termina
+após extrair uma imagem por segundo em uma nova pasta dentro de `target/demo`.
+O Maven clean apaga target; use `--demo.destino=C:\Imagens` para guardar fora.
+O vídeo original não é alterado. Não use este modo para uploads públicos.
+
+Limites provisórios: 3600 imagens e 5 minutos de execução (`FFMPEG_TIMEOUT`).
+Configure `FFMPEG_BIN` para usar outro executável na aplicação. O teste real
+usa ffmpeg do PATH e é opcional para ambientes sem a ferramenta.
 
 ## Executar localmente
 
@@ -24,10 +42,10 @@ ser alterada com `SERVER_PORT`. O teste usa uma porta aleatória.
 
 Relatório de cobertura: `target/site/jacoco/index.html` após `verify`.
 
-## Organização prevista
+## Organização
 
-O consumidor RabbitMQ será o adaptador de entrada. O caso de uso de processamento
-coordenará a extração de imagens e a geração do ZIP por interfaces de saída,
-sem depender de classes do RabbitMQ ou do MinIO. Os adaptadores concretos
-serão adicionados junto com as funcionalidades e seus testes.
+ExtrairFrames cria uma pasta por execução e remove resultados parciais.
+Ele depende da interface ExtratorDeFrames. O adaptador ExtratorFfmpeg
+executa o processo externo. FramesConfig conecta essas peças no Spring.
+O consumidor RabbitMQ será um futuro adaptador de entrada.
 O HTTP é reservado à saúde do processo, não ao recebimento dos vídeos.
