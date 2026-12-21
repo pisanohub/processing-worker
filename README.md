@@ -3,6 +3,33 @@
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
 localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
 
+## Processar objetos do MinIO (opcional)
+
+Por padrão o worker não precisa de MinIO. Para a demonstração, use um
+servidor de teste com buckets já criados e vídeo de confiança. No IntelliJ,
+configure em Environment variables (exemplos locais, não são contratos da equipe):
+
+- `MINIO_ENABLED=true`
+- `MINIO_ENDPOINT=http://127.0.0.1:9000` (API, não o console)
+- `MINIO_BUCKET_INPUT=originais` e `MINIO_BUCKET_OUTPUT=resultados`
+- `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` da conta de teste, sem versionar.
+
+Suba o vídeo em `originais/teste.mp4`. Substitua os argumentos da demonstração
+local pelos seguintes em Program arguments:
+
+```text
+--spring.main.web-application-type=none --demo.origem=teste.mp4 --demo.saida=teste-01.zip
+```
+
+Abra `resultados/teste-01.zip` no console do MinIO e confira as imagens.
+Escolha uma chave nova para cada teste: o envio pode substituir um objeto existente.
+Somente os temporários locais da tarefa são removidos. Para voltar ao modo
+local, retire as variáveis e os argumentos do MinIO.
+
+O teste com `-DtestarFfmpeg=true` usa o cliente MinIO e FFmpeg reais com
+GET/PUT HTTP simulados. Ele não valida autenticação, descoberta da região,
+permissões, transferências multipart ou disponibilidade do servidor real.
+
 ## Gerar ZIP localmente
 
 Com Java 21 e FFmpeg no PATH, abra o PowerShell na raiz do projeto:
