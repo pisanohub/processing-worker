@@ -3,6 +3,54 @@
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
 localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
 
+## MinIO local no IntelliJ (Windows)
+
+Com Docker Desktop aberto, rode `.\iniciar-minio.ps1` no PowerShell na raiz do
+projeto. O script cria um arquivo .env privado se ele não existir, aguarda a
+API e prepara os buckets. Use apenas vídeos de teste: esta imagem legada da
+Bitnami e a conta administrativa são exclusivas do ambiente local.
+
+1. Abra http://127.0.0.1:19001 e use os valores de MINIO_ROOT_USER e
+   MINIO_ROOT_PASSWORD do .env. Não compartilhe esse arquivo.
+2. Em originais, envie teste.mp4 sem subpasta.
+3. Duplique a configuração Spring Boot do worker (JDK 21, ffmpeg no PATH).
+   Use a raiz do projeto como Working directory, Active profiles: minio-local.
+   Remova variáveis MINIO_* antigas e substitua os Program arguments por
+   `--demo.origem=teste.mp4 --demo.saida=teste-01.zip`.
+4. Execute e baixe teste-01.zip em resultados. Use outro nome ao repetir
+   para não substituir um resultado anterior. O upload sozinho não inicia o worker.
+
+A API fica em 127.0.0.1:19000. Para parar, rode
+`docker compose -f compose.minio.yaml down` sem -v para preservar o volume.
+Para reiniciar, repita o script. O Compose é independente do fiapx-infra.
+
+## Processar objetos em outro servidor MinIO (sem o perfil minio-local)
+
+Por padrão o worker não precisa de MinIO. Para a demonstração, use um
+servidor de teste com buckets já criados e vídeo de confiança. No IntelliJ,
+configure em Environment variables (exemplos locais, não são contratos da equipe):
+
+- `MINIO_ENABLED=true`
+- `MINIO_ENDPOINT=http://127.0.0.1:9000` (API, não o console)
+- `MINIO_BUCKET_INPUT=originais` e `MINIO_BUCKET_OUTPUT=resultados`
+- `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` da conta de teste, sem versionar.
+
+Suba o vídeo em `originais/teste.mp4`. Substitua os argumentos da demonstração
+local pelos seguintes em Program arguments:
+
+```text
+--spring.main.web-application-type=none --demo.origem=teste.mp4 --demo.saida=teste-01.zip
+```
+
+Abra `resultados/teste-01.zip` no console do MinIO e confira as imagens.
+Escolha uma chave nova para cada teste: o envio pode substituir um objeto existente.
+Somente os temporários locais da tarefa são removidos. Para voltar ao modo
+local, retire as variáveis e os argumentos do MinIO.
+
+O teste com `-DtestarFfmpeg=true` usa o cliente MinIO e FFmpeg reais com
+GET/PUT HTTP simulados. Ele não valida autenticação, descoberta da região,
+permissões, transferências multipart ou disponibilidade do servidor real.
+
 ## Gerar ZIP localmente
 
 Com Java 21 e FFmpeg no PATH, abra o PowerShell na raiz do projeto:

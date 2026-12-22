@@ -1,0 +1,32 @@
+name: fiapx-worker-local
+services:
+  minio:
+    image: &image bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    entrypoint: ["minio"]
+    command: ["server", "/bitnami/minio/data", "--address", ":9000", "--console-address", ":9001"]
+    environment: &credentials
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Configure o .env local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Configure o .env local}
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    volumes:
+      - dados:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  buckets:
+    image: *image
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment: *credentials
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc --config-dir /tmp/mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc --config-dir /tmp/mc mb --ignore-existing local/originais local/resultados
+volumes:
+  dados:
