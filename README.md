@@ -3,7 +3,28 @@
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
 localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
 
-## Processar objetos do MinIO (opcional)
+## MinIO local no IntelliJ (Windows)
+
+Com Docker Desktop aberto, rode `.\iniciar-minio.ps1` no PowerShell na raiz do
+projeto. O script cria um arquivo .env privado se ele não existir, aguarda a
+API e prepara os buckets. Use apenas vídeos de teste: esta imagem legada da
+Bitnami e a conta administrativa são exclusivas do ambiente local.
+
+1. Abra http://127.0.0.1:19001 e use os valores de MINIO_ROOT_USER e
+   MINIO_ROOT_PASSWORD do .env. Não compartilhe esse arquivo.
+2. Em originais, envie teste.mp4 sem subpasta.
+3. Duplique a configuração Spring Boot do worker (JDK 21, ffmpeg no PATH).
+   Use a raiz do projeto como Working directory, Active profiles: minio-local.
+   Remova variáveis MINIO_* antigas e substitua os Program arguments por
+   `--demo.origem=teste.mp4 --demo.saida=teste-01.zip`.
+4. Execute e baixe teste-01.zip em resultados. Use outro nome ao repetir
+   para não substituir um resultado anterior. O upload sozinho não inicia o worker.
+
+A API fica em 127.0.0.1:19000. Para parar, rode
+`docker compose -f compose.minio.yaml down` sem -v para preservar o volume.
+Para reiniciar, repita o script. O Compose é independente do fiapx-infra.
+
+## Processar objetos em outro servidor MinIO (sem o perfil minio-local)
 
 Por padrão o worker não precisa de MinIO. Para a demonstração, use um
 servidor de teste com buckets já criados e vídeo de confiança. No IntelliJ,
