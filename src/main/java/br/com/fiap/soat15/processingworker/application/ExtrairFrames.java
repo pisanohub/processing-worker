@@ -1,6 +1,7 @@
 package br.com.fiap.soat15.processingworker.application;
 
 import br.com.fiap.soat15.processingworker.application.port.ExtratorDeFrames;
+import br.com.fiap.soat15.processingworker.application.port.EntradaInvalidaException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +20,7 @@ public record ExtrairFrames(ExtratorDeFrames extrator) {
             try (var arquivos = Files.list(pasta)) {
                 var imagens = arquivos.filter(p -> p.toString().endsWith(".jpg")).sorted().toList();
                 if (imagens.isEmpty()) {
-                    throw new IOException("Nenhuma imagem extraída do vídeo");
+                    throw new EntradaInvalidaException("Nenhuma imagem extraída do vídeo");
                 }
                 return imagens;
             }

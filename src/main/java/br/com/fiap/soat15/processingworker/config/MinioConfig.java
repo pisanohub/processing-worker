@@ -3,6 +3,7 @@ package br.com.fiap.soat15.processingworker.config;
 import br.com.fiap.soat15.processingworker.adapter.out.ArmazenamentoMinio;
 import br.com.fiap.soat15.processingworker.application.GerarZipDoVideo;
 import br.com.fiap.soat15.processingworker.application.ProcessarVideoArmazenado;
+import br.com.fiap.soat15.processingworker.domain.Processamento;
 import br.com.fiap.soat15.processingworker.application.port.ArmazenamentoDeVideos;
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,8 +33,14 @@ class MinioConfig {
     ApplicationRunner demoMinio(ProcessarVideoArmazenado caso, @Value("${demo.origem}") String origem,
                                 @Value("${demo.saida}") String saida) {
         return args -> {
-            var resultado = caso.executar(origem, saida);
-            System.out.printf("%d imagens enviadas em %s%n", resultado.quantidade(), resultado.chaveZip());
+            var trabalho = new Processamento(1);
+            try {
+                var resultado = caso.executar(origem, saida, trabalho);
+                System.out.printf("%d imagens enviadas em %s%n", resultado.quantidade(), resultado.chaveZip());
+            } finally {
+                System.out.printf("Estado: %s | Tentativas: %d | Falha: %s%n", trabalho.estado(),
+                        trabalho.tentativas(), trabalho.falha() == null ? "nenhuma" : trabalho.falha());
+            }
         };
     }
 }

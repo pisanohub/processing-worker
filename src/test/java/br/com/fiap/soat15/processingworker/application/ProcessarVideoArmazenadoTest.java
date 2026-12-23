@@ -2,6 +2,10 @@ package br.com.fiap.soat15.processingworker.application;
 
 import br.com.fiap.soat15.processingworker.adapter.out.*;
 import br.com.fiap.soat15.processingworker.application.port.ArmazenamentoDeVideos;
+import br.com.fiap.soat15.processingworker.domain.Processamento;
+import java.net.SocketTimeoutException;
+import static br.com.fiap.soat15.processingworker.domain.Processamento.Estado.*;
+import static org.mockito.Mockito.*;
 import com.sun.net.httpserver.HttpServer;
 import io.minio.MinioClient;
 import java.io.*;
@@ -33,8 +37,40 @@ class ProcessarVideoArmazenadoTest {
         };
         var extracao = new ExtrairFrames((video, pasta) -> Files.createFile(pasta.resolve("001.jpg")));
         var caso = new ProcessarVideoArmazenado(armazenamento, new GerarZipDoVideo(extracao, new CompactadorZip()));
-        assertThatThrownBy(() -> caso.executar("video.mp4", "saida.zip")).hasMessage("upload falhou");
+        var p = new Processamento(2);
+        assertThatThrownBy(() -> caso.executar("video.mp4", "saida.zip", p)).hasMessage("upload falhou");
+        assertThat(p.estado()).isEqualTo(INCERTO);
+        assertThatIllegalStateException().isThrownBy(p::iniciar);
         assertThat(local.get()).doesNotExist();
+    }
+
+    @Test
+    void recuperaDownloadSemDuplicarEnvio() throws Exception {
+        var store = mock(ArmazenamentoDeVideos.class);
+        doThrow(new IOException(new SocketTimeoutException()))
+                .doAnswer(i -> Files.createFile(i.getArgument(1, Path.class)))
+                .when(store).baixarVideo(eq("entrada"), any());
+        var extracao = new ExtrairFrames((video, pasta) -> Files.createFile(pasta.resolve("001.jpg")));
+        var caso = new ProcessarVideoArmazenado(store, new GerarZipDoVideo(extracao, new CompactadorZip()));
+        var p = new Processamento(2);
+        assertThatThrownBy(() -> caso.executar("entrada", "saida", p)).isInstanceOf(IOException.class);
+        assertThat(p.estado()).isEqualTo(AGUARDANDO_RETRY);
+        caso.executar("entrada", "saida", p);
+        assertThat(p.estado()).isEqualTo(CONCLUIDO);
+        assertThat(p.tentativas()).isEqualTo(2);
+        assertThatIllegalStateException().isThrownBy(() -> caso.executar("entrada", "saida", p));
+        verify(store).enviarZip(eq("saida"), any());
+    }
+
+    @Test
+    void rejeitaChavesIguaisAntesDoDownload() {
+        var store = mock(ArmazenamentoDeVideos.class);
+        var caso = new ProcessarVideoArmazenado(store, mock(GerarZipDoVideo.class));
+        var p = new Processamento(3);
+        assertThatIllegalArgumentException().isThrownBy(() -> caso.executar("x", "x", p));
+        assertThat(p.estado()).isEqualTo(ERRO);
+        assertThat(p.falha()).isEqualTo(Processamento.Falha.PERMANENTE);
+        verifyNoInteractions(store);
     }
 
     @Test
