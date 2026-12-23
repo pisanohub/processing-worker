@@ -3,6 +3,26 @@
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
 localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
 
+## Estados internos do processamento com armazenamento
+
+Cada trabalho começa em RECEBIDO. Somente RECEBIDO ou AGUARDANDO_RETRY
+podem entrar em PROCESSANDO. Após confirmação do envio, passa a CONCLUIDO.
+
+| Situação | Decisão local |
+| --- | --- |
+| Chaves inválidas, nenhum frame ou limite de frames excedido | PERMANENTE → ERRO |
+| Falha de socket no download ou interrupção da extração | TRANSITORIA → AGUARDANDO_RETRY se houver saldo, senão ERRO |
+| Falha técnica não identificada antes do envio, inclusive saída não zero do FFmpeg | TECNICA → ERRO; investigar sem atribuir culpa ao usuário |
+| Exceção durante o envio | ENVIO_INCERTO → INCERTO; conferir objeto antes de repetir |
+
+O limite inclui a primeira tentativa. O modo demo executa uma única tentativa
+e imprime o estado final no console. Para testar uma falha sem alterar arquivos,
+informe a mesma chave em --demo.origem e --demo.saida.
+
+Essas regras são locais e provisórias. O chamador deve reutilizar a mesma
+instância de Processamento para repetir o mesmo trabalho. Não há agendador,
+persistência, reconciliação, proteção entre réplicas ou contrato de fila ainda.
+
 ## MinIO local no IntelliJ (Windows)
 
 Com Docker Desktop aberto, rode `.\iniciar-minio.ps1` no PowerShell na raiz do

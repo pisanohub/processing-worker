@@ -1,6 +1,7 @@
 package br.com.fiap.soat15.processingworker.adapter.out;
 
 import br.com.fiap.soat15.processingworker.application.port.ExtratorDeFrames;
+import br.com.fiap.soat15.processingworker.application.port.EntradaInvalidaException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -25,7 +26,7 @@ public record ExtratorFfmpeg(String executavel, Duration timeout) implements Ext
                 throw new IOException("FFmpeg não conseguiu extrair os frames (código " + processo.exitValue() + ")");
             }
             if (java.nio.file.Files.exists(diretorio.resolve("frame_003601.jpg"))) {
-                throw new IOException("Limite local de 3600 imagens excedido");
+                throw new EntradaInvalidaException("Limite local de 3600 imagens excedido");
             }
         } finally {
             if (processo.isAlive()) {
