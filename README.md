@@ -1,5 +1,8 @@
 # processing-worker
 
+- [Guia do worker: implementação, execução e testes](docs/guia-processing-worker.md)
+- [Proposta de contrato entre Video, Worker e Notification (em revisão)](docs/contrato-integracao.md)
+
 Worker de processamento de vídeos do FIAP X (Fase 5). Extrai imagens JPEG
 localmente e pode reuni-las em ZIP. Ainda não consome mensagens.
 
